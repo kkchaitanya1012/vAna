@@ -15,6 +15,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Fixed
 
 - `services/api/requirements.txt` installs `SQLAlchemy[asyncio]`, which brings `greenlet`. Fresh installs failed to run migrations without it.
+- The voice server installs Pipecat's `groq` extra. Groq was in the catalog but failed to load on a fresh install (and in CI).
 - The voice server pins its WebRTC and crypto libraries. Newer `cryptography`/`pyOpenSSL`/`pylibsrtp` releases stalled the DTLS handshake, so calls never connected.
 
 ## [0.1.0]
