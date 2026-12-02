@@ -19,6 +19,7 @@ class Session(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     status: Mapped[str] = mapped_column(String, nullable=False)  # starting|live|processing|complete|failed
+    source: Mapped[str] = mapped_column(String, nullable=False, default="vana", server_default="vana")  # vana | ingest tag
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     persona_name: Mapped[str] = mapped_column(String, nullable=False)

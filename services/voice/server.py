@@ -26,7 +26,7 @@ from pipecat.transports.smallwebrtc.request_handler import (
 )
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 
-from events import ApiEvents
+from vana_pipecat.events import ApiEvents
 from persona import list_personas, load_persona, prompt_hash
 from session import SessionConfig, SessionHandle, _secs, run_session
 

@@ -94,6 +94,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           <Chip>{s.persona_name}{s.prompt_version ? ` v${s.prompt_version}` : s.prompt_hash ? ` · ${s.prompt_hash}` : ""}</Chip>
           <Chip mono>{s.llm_model ?? s.llm_provider}</Chip>
           <Chip>{s.stt_provider} · {s.tts_provider}</Chip>
+          {s.source !== "vana" && <Chip>From your bot · {s.source}</Chip>}
         </div>
       </div>
 

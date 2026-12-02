@@ -44,3 +44,13 @@ def public() -> dict:
             for pid, p in providers.items()
         ]
     return out
+
+
+def provider_for(stage: str, service: str | None) -> str | None:
+    """The catalog provider whose Pipecat class is `service`, so an ingested call gets a known id and a price."""
+    if not service:
+        return None
+    for pid, p in load().get(stage, {}).items():
+        if p.get("service") == service:
+            return pid
+    return None

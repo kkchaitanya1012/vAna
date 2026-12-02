@@ -44,6 +44,8 @@ jobs:
           cache-dependency-path: services/voice/requirements.txt
       - run: pip install -r requirements.txt pytest pytest-asyncio
       - run: python -m pytest
+      - run: python -m pytest
+        working-directory: sdk/pipecat
 
   web:
     runs-on: ubuntu-latest

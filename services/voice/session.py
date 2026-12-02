@@ -20,7 +20,7 @@ from pipecat.transports.base_transport import BaseTransport
 
 from metrics_log import ConsoleMetricsObserver
 from providers import build_llm, build_stt, build_tts, validate
-from observer import SessionMetricsObserver
+from vana_pipecat.observer import SessionMetricsObserver
 from recording import make_recorder, to_wav
 
 

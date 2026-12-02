@@ -1,7 +1,5 @@
 import hmac
 import uuid
-from datetime import datetime, timezone
-
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +12,8 @@ from app.db import get_db
 from app import catalog, extensions, metrics, voices
 from app.derive import finalize_session
 from app.models import Event, Session, Turn, utcnow
+from app.store import store_audio, store_events
+from app.ingest import router as ingest_router
 from app.schemas import AudioInfo, CompareItem, EventsIn, SessionCreate, SessionCreated, SessionDetail, SessionOut, TurnOut
 from app.voice_client import VoiceClient, VoiceError, get_voice
 
@@ -25,6 +25,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(ingest_router)
 extensions.load(app)
 
 
@@ -111,7 +112,8 @@ async def end_session(
     if s is None:
         raise HTTPException(404, "session not found")
     if s.status in ("starting", "live"):
-        await voice.stop(str(s.id))
+        if s.source == "vana":  # an ingested call runs in the caller's own bot
+            await voice.stop(str(s.id))
         s.status, s.ended_at = "complete", utcnow()
         await db.commit()
         await finalize_session(db, s)  # the voice server's session_closed re-runs this
@@ -123,52 +125,16 @@ async def ingest_events(session_id: uuid.UUID, body: EventsIn, db: AsyncSession 
     s = await db.get(Session, session_id)
     if s is None:
         raise HTTPException(404, "session not found")
-    have = set(
-        (await db.scalars(select(Event.seq).where(Event.session_id == session_id))).all()
-    )
-    for e in body.events:
-        if e.seq in have:
-            continue  # duplicate delivery
-        have.add(e.seq)
-        db.add(Event(session_id=session_id, seq=e.seq, type=e.type, t_ms=e.t_ms,
-                     turn_idx=e.turn_idx, payload=e.payload))
-        if e.type == "session_started" and s.status == "starting":
-            s.status, s.started_at = "live", datetime.now(timezone.utc)
-        elif e.type == "session_closed":
-            if s.status in ("starting", "live"):
-                s.status = "complete"
-            s.ended_at = s.ended_at or utcnow()
-            if e.payload and e.payload.get("audio_key"):
-                s.audio_key = e.payload["audio_key"]
-    await db.commit()
-    if any(e.type == "session_closed" for e in body.events):
-        await finalize_session(db, s)
+    await store_events(db, s, body.events)
 
 
 @app.put("/sessions/{session_id}/audio", status_code=204, dependencies=[Depends(require_internal)])
 async def upload_audio(session_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db)):
-    """Raw WAV body from the voice server. Streamed to disk with a size cap."""
+    """Raw WAV body from the voice server."""
     s = await db.get(Session, session_id)
     if s is None:
         raise HTTPException(404, "session not found")
-    path = storage.audio_path(session_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".part")
-    limit, size = settings.max_audio_mb * 1024 * 1024, 0
-    try:
-        with tmp.open("wb") as f:
-            async for chunk in request.stream():
-                size += len(chunk)
-                if size > limit:
-                    raise HTTPException(413, f"audio larger than {settings.max_audio_mb} MB")
-                f.write(chunk)
-        if size < 44:
-            raise HTTPException(400, "not a WAV file")
-        tmp.replace(path)  # atomic: readers never see a half-written file
-    finally:
-        tmp.unlink(missing_ok=True)
-    s.audio_key = storage.audio_key(session_id)
-    await db.commit()
+    await store_audio(db, s, request)
 
 
 @app.get("/sessions/{session_id}/audio")

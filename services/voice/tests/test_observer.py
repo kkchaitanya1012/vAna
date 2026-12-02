@@ -15,7 +15,7 @@ from pipecat.frames.frames import (
 from pipecat.observers.base_observer import FramePushed
 from pipecat.processors.frame_processor import FrameDirection
 
-from observer import SessionMetricsObserver
+from vana_pipecat.observer import SessionMetricsObserver
 
 
 class Recorder:

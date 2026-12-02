@@ -37,6 +37,7 @@ export interface TurnOut {
 export interface SessionOut {
   id: string;
   status: SessionStatus;
+  source: string; // "vana" for calls made here; otherwise the tag of the bot that sent it (for example "pipecat")
   started_at: string | null;
   ended_at: string | null;
   persona_name: string;

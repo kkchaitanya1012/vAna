@@ -1,13 +1,21 @@
-"""Buffered event delivery to the API.
+"""Buffered event delivery to the vAna API.
 
 emit() is synchronous and never blocks the audio pipeline. A background task
 flushes batches and retries with backoff. Delivery is at-least-once; the API
 drops duplicate seq values.
+
+Two ways to use it:
+- vAna's own voice server knows the session id up front and posts to
+  /sessions/{id}/events with the internal token.
+- An external bot (VanaObserver) posts to /ingest/sessions/{id}/events with an
+  ingest key, and creates the session lazily through `open_session`. Events are
+  buffered until the session exists, so none are lost while it is created.
 """
 
 import asyncio
 import os
 import time
+from collections.abc import Awaitable, Callable
 
 import httpx
 from loguru import logger
@@ -17,15 +25,25 @@ MAX_BATCH = 100
 
 
 class ApiEvents:
-    def __init__(self, api_url: str, session_id: str):
-        self._url = f"{api_url}/sessions/{session_id}/events"
-        self._audio_url = f"{api_url}/sessions/{session_id}/audio"
+    def __init__(
+        self,
+        api_url: str,
+        session_id: str | None = None,
+        *,
+        prefix: str = "",
+        headers: dict[str, str] | None = None,
+        open_session: Callable[[httpx.AsyncClient], Awaitable[str]] | None = None,
+    ):
+        self._base = f"{api_url.rstrip('/')}{prefix}/sessions"
+        self.session_id = session_id
+        self._open_session = open_session
         self._seq = 0
         self._t0 = time.monotonic()
         self._buf: list[dict] = []
-        token = os.getenv("VANA_INTERNAL_TOKEN", "")
-        self._http = httpx.AsyncClient(timeout=httpx.Timeout(5, read=60, write=120),
-                                       headers={"x-internal-token": token} if token else {})
+        if headers is None:
+            token = os.getenv("VANA_INTERNAL_TOKEN", "")
+            headers = {"x-internal-token": token} if token else {}
+        self._http = httpx.AsyncClient(timeout=httpx.Timeout(5, read=60, write=120), headers=headers)
         self._task: asyncio.Task | None = None
         self._stopping = False
 
@@ -41,9 +59,21 @@ class ApiEvents:
         self._buf.append({"seq": self._seq, "type": type_, "t_ms": round(self.t_ms(), 1),
                           "turn_idx": turn_idx, "payload": payload})
 
+    async def _ensure_session(self) -> bool:
+        if self.session_id:
+            return True
+        if self._open_session is None:
+            return False
+        try:
+            self.session_id = await self._open_session(self._http)
+            return True
+        except (httpx.HTTPError, KeyError, ValueError) as e:
+            logger.warning(f"vAna session not created yet: {e}")
+            return False
+
     async def _send(self, batch: list[dict]) -> bool:
         try:
-            r = await self._http.post(self._url, json={"events": batch})
+            r = await self._http.post(f"{self._base}/{self.session_id}/events", json={"events": batch})
             r.raise_for_status()
             return True
         except httpx.HTTPError as e:
@@ -53,6 +83,8 @@ class ApiEvents:
     async def _flush_once(self) -> bool:
         if not self._buf:
             return True
+        if not await self._ensure_session():
+            return False
         batch = self._buf[:MAX_BATCH]
         if await self._send(batch):
             del self._buf[: len(batch)]
@@ -67,9 +99,12 @@ class ApiEvents:
             delay = FLUSH_INTERVAL_S if ok else min(delay * 2, 4.0)
 
     async def upload_audio(self, wav: bytes) -> bool:
+        if not await self._ensure_session():
+            return False
         for attempt in range(3):
             try:
-                r = await self._http.put(self._audio_url, content=wav, headers={"content-type": "audio/wav"})
+                r = await self._http.put(f"{self._base}/{self.session_id}/audio", content=wav,
+                                         headers={"content-type": "audio/wav"})
                 r.raise_for_status()
                 return True
             except httpx.HTTPError as e:

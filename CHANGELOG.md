@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Record calls from your own Pipecat bot: the `vana-pipecat` package (`sdk/pipecat`) adds one observer that finds the bot's stack, streams per-turn events, and closes the session when the pipeline ends.
+- `POST /ingest/sessions`, `/ingest/sessions/{id}/events` and `/ingest/sessions/{id}/audio`, protected by `VANA_INGEST_KEY`.
+- `sessions.source` column (migration `0004`), shown in the session list and session page for ingested calls.
+
 ## [0.1.0]
 
 First public release.

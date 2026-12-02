@@ -120,6 +120,24 @@ GET  /personas                     -> [{ name, versions, production_version }]
 GET  /providers                    -> { stt: [...], llm: [...], tts: [...] } with models/voices
 ```
 
+Ingest, for calls made by your own bot (`services/api/app/ingest.py`, client in `sdk/pipecat`):
+
+```http
+POST /ingest/sessions
+{ "name": "support-bot", "source": "pipecat",
+  "stt": { "service": "pipecat.services.deepgram.stt.DeepgramSTTService", "model": "nova-3-general" },
+  "llm": { "provider": "openai", "model": "gpt-4.1-mini" },
+  "tts": { "service": "pipecat.services.cartesia.tts.CartesiaTTSService", "voice": "<voice-id>" } }
+-> 201 { "session_id": "..." }
+
+POST /ingest/sessions/{id}/events  body: { "events": [Event, ...] } -> 204   (same events as 2.4; session_closed finalizes)
+PUT  /ingest/sessions/{id}/audio   raw WAV body -> 204   (optional)
+```
+
+- Each step's provider is the given `provider`, else the catalog entry whose `service` is the given class, else the vendor folder in a `pipecat.services.<vendor>` path, else `unknown`.
+- Auth: `Authorization: Bearer <VANA_INGEST_KEY>`. With no key and no `VANA_INTERNAL_TOKEN` (local), it is open. With only the internal token set, ingest is off.
+- Ingest routes only read or write sessions they created (`sessions.source` is not `vana`).
+
 Voice control endpoint (internal only):
 
 ```http
@@ -172,6 +190,7 @@ Event types:
 CREATE TABLE sessions (
   id              uuid PRIMARY KEY,
   status          text NOT NULL,
+  source          text NOT NULL DEFAULT 'vana',  -- 'vana', or the ingest tag such as 'pipecat'
   started_at      timestamptz,
   ended_at        timestamptz,
   persona_name    text NOT NULL,

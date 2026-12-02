@@ -3,7 +3,9 @@
 [![CI](https://github.com/kkchaitanya1012/vAna/actions/workflows/ci.yml/badge.svg)](https://github.com/kkchaitanya1012/vAna/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-**Voice session analytics.** Talk to a voice agent, end the call, then see where each turn spent its time: hearing you, thinking, voicing, or delivery. Compare stacks side by side and see what each call cost.
+**Open-source, self-hosted latency analytics for voice agents.** See where each turn spent its time: hearing you, thinking, voicing, or delivery. Compare speech-to-text, language model and voice stacks side by side, and see what each call cost.
+
+Use it two ways: talk to a test agent in the browser, or add one observer to **your own Pipecat bot** and every call shows up in vAna. Your calls and keys stay on your machine.
 
 <!-- Demo video: drag brag.mp4 into this file on github.com to get a hosted link, then paste it here. -->
 
@@ -30,6 +32,40 @@ A voice agent pauses before it answers. vAna turns that pause into numbers you c
 The sessions in these screenshots are fictional sample data.
 
 More screens: [session list](docs/images/sessions.jpg), [a slower session](docs/images/session-slow.jpg).
+
+## Use it with your own Pipecat bot
+
+Add one observer to the bot you already have. vAna finds the speech-to-text, language model and voice services in your pipeline, records every turn, and shows the call next to the ones you made in vAna.
+
+```bash
+pip install -e path/to/vAna/sdk/pipecat     # the vana-pipecat package
+```
+
+```python
+from vana_pipecat import VanaObserver
+
+task = PipelineTask(
+    pipeline,
+    params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
+    observers=[VanaObserver(name="support-bot")],  # VANA_URL, VANA_INGEST_KEY from the environment
+)
+```
+
+When the pipeline ends, the call is analyzed like any other: verdict, four-step waterfall, transcript, and cost when the provider is in `config/providers.yaml`. Details and options: [`sdk/pipecat/README.md`](sdk/pipecat/README.md). Any other bot can send the same events over HTTP: see `POST /ingest/sessions` in [`docs/DESIGN.md`](docs/DESIGN.md) section 2.3.
+
+## How vAna compares
+
+vAna is a small open-source tool for choosing and tuning a voice stack. Hosted voice observability platforms such as [Tuner](https://usetuner.ai) cover more of production monitoring. Pick by what you need:
+
+| | vAna | Hosted platforms (for example Tuner) |
+|---|---|---|
+| Hosting | Self-hosted, Apache-2.0. Your data stays with you | Hosted service |
+| Per-turn latency by step | Yes: hearing, thinking, voicing, delivery | Yes |
+| Calls from your own Pipecat bot | Yes, one observer | Yes |
+| Calls from Retell or Vapi | Not yet | Yes |
+| Test calls in the browser with any stack | Yes, 9 speech-to-text and 8 voice providers | Check the vendor |
+| Side-by-side stack comparison and cost per call | Yes | Check the vendor |
+| Live monitoring, alerts, regression detection | Not yet | Yes |
 
 ## How it works
 
@@ -72,7 +108,7 @@ cd apps/web && npm install && npm run dev   # http://localhost:3000
 
 Open http://localhost:3000, choose a stack, and start the call.
 
-Tests: `cd services/api && .venv/bin/python -m pytest`, and the same in `services/voice`. Web lint: `cd apps/web && npm run lint`.
+Tests: `cd services/api && .venv/bin/python -m pytest`, and the same in `services/voice` and `sdk/pipecat` (with the voice server's virtualenv). Web lint: `cd apps/web && npm run lint`.
 
 ## Configuration
 
@@ -82,6 +118,7 @@ Tests: `cd services/api && .venv/bin/python -m pytest`, and the same in `service
 | `DATABASE_URL` | SQLite by default. Use `infra/docker-compose.yml` for Postgres. |
 | `VANA_INTERNAL_TOKEN` | Shared secret between the API and the voice server. Set it before exposing the app. |
 | `VANA_MAX_CALL_S`, `VANA_IDLE_S`, `VANA_MAX_CONCURRENT`, `VANA_PENDING_TTL_S` | Cost guards on the voice server: call length (300), idle hang-up (60), concurrent calls (10), unconnected-session expiry (60). |
+| `VANA_INGEST_KEY` | Key your own bots send to `/ingest` (`Authorization: Bearer`). Empty is open for local use. Once `VANA_INTERNAL_TOKEN` is set, ingest stays off until this is set too. |
 | `VANA_EXTENSIONS` | Optional extension modules (a request guard and events). Empty for the stock app. |
 | `LANGFUSE_*` | Optional. Load personas from Langfuse instead of `services/voice/personas/*.md`. |
 

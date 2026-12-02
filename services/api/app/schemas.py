@@ -38,6 +38,7 @@ class SessionOut(BaseModel):
 
     id: uuid.UUID
     status: str
+    source: str = "vana"
     started_at: datetime | None
     ended_at: datetime | None
     persona_name: str
@@ -71,7 +72,25 @@ class EventIn(BaseModel):
 
 
 class EventsIn(BaseModel):
-    events: list[EventIn]
+    events: list[EventIn] = Field(max_length=1000)
+
+
+_ID = r"^[A-Za-z0-9_.:/@+-]{1,200}$"  # provider, model and voice ids; class paths use dots
+
+
+class IngestStage(BaseModel):
+    provider: str | None = Field(None, pattern=r"^[a-z0-9_-]{1,64}$")
+    service: str | None = Field(None, pattern=r"^[A-Za-z0-9_.]{1,200}$")  # dotted Pipecat class path
+    model: str | None = Field(None, pattern=_ID)
+    voice: str | None = Field(None, pattern=_ID)
+
+
+class IngestSessionCreate(BaseModel):
+    name: str = Field("pipecat-bot", min_length=1, max_length=64)
+    source: str = Field("pipecat", pattern=r"^[a-z0-9_-]{1,32}$")
+    stt: IngestStage = IngestStage()
+    llm: IngestStage = IngestStage()
+    tts: IngestStage = IngestStage()
 
 
 class TurnOut(BaseModel):
