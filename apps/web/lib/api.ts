@@ -1,5 +1,15 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Server-side rendering may reach the API at a different address (for example http://api:8000 in Docker).
+const FETCH_URL = typeof window === "undefined" ? (process.env.VANA_API_INTERNAL_URL ?? API_URL) : API_URL;
 export const VOICE_URL = process.env.NEXT_PUBLIC_VOICE_URL ?? "http://localhost:8100";
+// Optional JSON list of RTCIceServer, for example a TURN relay when the voice server runs in Docker.
+export const ICE_SERVERS: RTCIceServer[] = (() => {
+  try {
+    return JSON.parse(process.env.NEXT_PUBLIC_ICE_SERVERS || "[]");
+  } catch {
+    return [];
+  }
+})();
 
 export type SessionStatus = "starting" | "live" | "processing" | "complete" | "failed";
 
@@ -75,7 +85,7 @@ export class ApiError extends Error {
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    res = await fetch(`${FETCH_URL}${path}`, {
       ...init,
       cache: "no-store",
       credentials: "include",

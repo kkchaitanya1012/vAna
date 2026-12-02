@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+!.env.example
+**/.venv
+**/node_modules
+**/.next
+**/__pycache__
+**/.pytest_cache
+**/*.egg-info
+data
+brag-output
+graphify-out
+.impeccable
+docs/images
+*.db
+*.wav

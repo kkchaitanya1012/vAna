@@ -88,11 +88,20 @@ Metric definitions and the API, event and database contracts are in [`docs/DESIG
 
 ## Quickstart
 
-You need Python 3.12, Node 20+, and API keys in `.env` (copy `.env.example`). The default stack uses Deepgram, OpenRouter and Cartesia. A provider becomes selectable once its key is set.
+You need Docker and API keys in `.env`. The default stack uses Deepgram, OpenRouter and Cartesia. A provider becomes selectable once its key is set.
 
 ```bash
-cp .env.example .env     # then add your keys. Never commit .env
+cp .env.example .env          # then add your keys. Never commit .env
+docker compose up --build     # http://localhost:3000
+```
 
+Compose runs four containers: the web app (`:3000`), the API (`:8000`, SQLite in the `vana_data` volume), the voice server (`:8100`) and a small TURN relay (`:3478`) that carries call audio between your browser and the voice container. All ports bind to `127.0.0.1` only.
+
+### Without Docker
+
+You need Python 3.12 and Node 20+.
+
+```bash
 # 1. API (SQLite by default; Postgres via infra/docker-compose.yml)
 cd services/api && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 DATABASE_URL=sqlite+aiosqlite:////tmp/vana-dev.db .venv/bin/alembic upgrade head
@@ -143,6 +152,7 @@ Local defaults are open on purpose. Before anyone else can reach the API or the 
 - The voice server's `/api/offer` has to be public for browsers to connect. It only accepts a session that the API registered through `/start`.
 - Add your own sign-in or rate limits in front (see the optional extension seams in `services/api/app/extensions.py`), and set spend limits in each provider's dashboard.
 - The model and voice a caller picks are passed to the provider as given when the catalog allows a custom id (`custom_model`, `custom_voice`). Pin them if you host a public demo.
+- The TURN relay in `docker-compose.yml` uses fixed local credentials. For a public host, run TURN with its own secret credentials (or a hosted TURN service), and rebuild the web image with `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_VOICE_URL` and `NEXT_PUBLIC_ICE_SERVERS` pointing at your public addresses.
 - The web app sets no security headers by default. Add a Content-Security-Policy and `X-Frame-Options` if you serve it publicly, since it asks for the microphone.
 
 ## Contributing and security

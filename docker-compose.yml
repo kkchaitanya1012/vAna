@@ -1,0 +1,54 @@
+# One command: cp .env.example .env (add keys), then docker compose up --build
+# Web http://localhost:3000 · API http://localhost:8000 · voice server http://localhost:8100
+services:
+  api:
+    build: { context: ., dockerfile: services/api/Dockerfile }
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/vana.db
+      AUDIO_DIR: /data/audio
+      VOICE_URL: http://voice:8100
+      PUBLIC_VOICE_URL: http://localhost:8100
+      WEB_ORIGIN: http://localhost:3000
+    volumes: [vana_data:/data]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  voice:
+    build: { context: ., dockerfile: services/voice/Dockerfile }
+    env_file: [{ path: .env, required: false }]
+    environment:
+      API_URL: http://api:8000
+      WEB_ORIGIN: http://localhost:3000
+    ports: ["127.0.0.1:8100:8100"]
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: apps/web
+      args:
+        # The browser reaches the voice container through the turn service below.
+        NEXT_PUBLIC_ICE_SERVERS: '[{"urls":"turn:localhost:3478","username":"vana","credential":"vana"}]'
+    environment:
+      VANA_API_INTERNAL_URL: http://api:8000  # server-side rendering reaches the API over the compose network
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+
+  # WebRTC media cannot reach a container's private address from your browser, so the browser relays
+  # through this TURN server on localhost:3478. Local use only: fixed credentials, bound to 127.0.0.1.
+  turn:
+    image: coturn/coturn:4.7
+    command: ["-n", "--listening-port=3478", "--realm=vana.local", "--lt-cred-mech", "--user=vana:vana",
+              "--fingerprint", "--no-tls", "--no-dtls", "--no-cli", "--min-port=49160", "--max-port=49200",
+              "--log-file=stdout"]
+    ports: ["127.0.0.1:3478:3478/udp", "127.0.0.1:3478:3478/tcp"]
+    restart: unless-stopped
+
+volumes:
+  vana_data:

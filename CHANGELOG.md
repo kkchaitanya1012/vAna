@@ -8,7 +8,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - Record calls from your own Pipecat bot: the `vana-pipecat` package (`sdk/pipecat`) adds one observer that finds the bot's stack, streams per-turn events, and closes the session when the pipeline ends.
 - `POST /ingest/sessions`, `/ingest/sessions/{id}/events` and `/ingest/sessions/{id}/audio`, protected by `VANA_INGEST_KEY`.
+- `docker compose up --build` runs the whole app: web, API (SQLite volume), voice server and a local TURN relay for call audio.
+- `NEXT_PUBLIC_ICE_SERVERS` (web build setting) for a TURN relay, and `VANA_API_INTERNAL_URL` for server-side rendering behind Docker.
 - `sessions.source` column (migration `0004`), shown in the session list and session page for ingested calls.
+
+### Fixed
+
+- `services/api/requirements.txt` installs `SQLAlchemy[asyncio]`, which brings `greenlet`. Fresh installs failed to run migrations without it.
+- The voice server pins its WebRTC and crypto libraries. Newer `cryptography`/`pyOpenSSL`/`pylibsrtp` releases stalled the DTLS handshake, so calls never connected.
 
 ## [0.1.0]
 

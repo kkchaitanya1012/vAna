@@ -10,7 +10,7 @@ import { SpeakingIndicator } from "@/components/speaking-indicator";
 import { TranscriptLane, type Line } from "@/components/transcript-lane";
 import { VoiceOrb, type Activity } from "@/components/voice-orb";
 import { PageSkeleton } from "@/components/skeleton";
-import { VOICE_URL, endSession } from "@/lib/api";
+import { ICE_SERVERS, VOICE_URL, endSession } from "@/lib/api";
 
 type Connection = "idle" | "connecting" | "connected" | "ending" | "end-failed" | "error";
 
@@ -30,7 +30,7 @@ export function LiveSession({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     const c = new PipecatClient({
-      transport: new SmallWebRTCTransport(),
+      transport: new SmallWebRTCTransport(ICE_SERVERS.length ? { iceServers: ICE_SERVERS } : undefined),
       enableMic: true,
       enableCam: false,
       callbacks: {
