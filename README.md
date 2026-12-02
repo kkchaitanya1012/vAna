@@ -1,5 +1,8 @@
 # vAna
 
+[![CI](https://github.com/kkchaitanya1012/vAna/actions/workflows/ci.yml/badge.svg)](https://github.com/kkchaitanya1012/vAna/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 **Voice session analytics.** Talk to a voice agent, end the call, then see where each turn spent its time: hearing you, thinking, voicing, or delivery. Compare stacks side by side and see what each call cost.
 
 <!-- Demo video: drag brag.mp4 into this file on github.com to get a hosted link, then paste it here. -->
@@ -45,7 +48,7 @@ flowchart LR
 - `services/voice`: the Pipecat pipeline for one call, plus the observer that timestamps each step.
 - `config/providers.yaml`: the catalog of providers, models, voices and prices, read by the API and the voice server.
 
-Metric definitions and the API, event and database contracts are in [`DESIGN.md`](DESIGN.md) (Part 2).
+Metric definitions and the API, event and database contracts are in [`docs/DESIGN.md`](docs/DESIGN.md) (Part 2).
 
 ## Quickstart
 
@@ -107,7 +110,7 @@ Local defaults are open on purpose. Before anyone else can reach the API or the 
 
 ## Contributing and security
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). To report a vulnerability, follow [`SECURITY.md`](SECURITY.md).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [changelog](CHANGELOG.md). To report a vulnerability, follow [`SECURITY.md`](SECURITY.md).
 
 ## License
 

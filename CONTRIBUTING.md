@@ -24,8 +24,8 @@ Run the API and voice tests from their own folders. They configure the app diffe
 
 - **Providers, models, voices and prices:** `config/providers.yaml`. Adding a provider is usually one entry and no code. See "Adding a provider or voice" in the README. `services/voice/tests/test_providers.py` builds every entry, so a wrong class path fails the tests.
 - **Personas:** Markdown files in `services/voice/personas/`. The first line is shown as the preview.
-- **Metrics:** formulas are defined in `DESIGN.md` section 2.6 and implemented in `services/api/app/metrics.py`. Please do not add new formulas without opening an issue first, since they change what every chart means.
-- **UI:** `DESIGN.md` Part 1 is the design system. Where a tool or template default conflicts with it, `DESIGN.md` wins: fixed stage colors, Inter, tabular mono numbers.
+- **Metrics:** formulas are defined in `docs/DESIGN.md` section 2.6 and implemented in `services/api/app/metrics.py`. Please do not add new formulas without opening an issue first, since they change what every chart means.
+- **UI:** `docs/DESIGN.md` Part 1 is the design system. Where a tool or template default conflicts with it, `docs/DESIGN.md` wins: fixed stage colors, Inter, tabular mono numbers.
 
 ## Pull requests
 

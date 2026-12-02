@@ -5,13 +5,13 @@ This document has two parts:
 1. **UI design system**: how the Next.js app looks and behaves.
 2. **Technical design**: contracts, data shapes, and metric definitions that the services share.
 
-See `Plan.md` for scope, architecture overview, and build phases.
+See `internal/Plan.md` for scope, architecture overview, and build phases.
 
 ---
 
 # Part 1 — UI Design System ("Plate Section", matte liquid glass)
 
-Chosen in the M8 polish round: the *Plate Section* world (design-annual plates) with a *matte liquid glass* finish. Product truth is in `PRODUCT.md`.
+Chosen in the M8 polish round: the *Plate Section* world (design-annual plates) with a *matte liquid glass* finish. Product truth is in `internal/PRODUCT.md`.
 
 ## 1.1 Direction
 
@@ -267,7 +267,7 @@ Session summary (`sessions.summary`):
 
 Percentiles use linear interpolation and skip turns with null V2V.
 
-Note: these are server-side measurements. They exclude browser mic capture and network transit to the user. Client-side measurement is a later phase (see `Plan.md`).
+Note: these are server-side measurements. They exclude browser mic capture and network transit to the user. Client-side measurement is a later phase (see `internal/Plan.md`).
 
 ## 2.7 Provider registry
 

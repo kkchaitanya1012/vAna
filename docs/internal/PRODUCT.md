@@ -9,7 +9,7 @@ web
 ## Users
 Primary: product managers and account leads at agencies who build voice agents for clients. They are not engineers. They need to decide which speech-to-text, language model and voice stack to recommend, and to show a client why. They open vAna after a test call, or in a client meeting, and want an answer in plain language before any number.
 
-Secondary: voice-AI engineers who run many calls and read the detail; and portfolio reviewers who judge the craft of the demo in under a minute.
+Secondary: voice-AI engineers who run many calls and read the detail; and anyone judging the craft of the demo in under a minute.
 
 ## Product Purpose
 vAna records a voice call with an agent and shows where each turn spent its time (hearing, thinking, voicing, delivery), what the call cost, and how one stack compares with another. Success: a non-technical person can run two calls, open Compare, and say which stack to pick and why, without asking an engineer.

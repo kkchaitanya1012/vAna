@@ -1,6 +1,6 @@
 # services/voice — Pipecat voice server
 
-Contracts: `DESIGN.md` sections 2.2 (lifecycle), 2.4 (events), 2.7 (provider registry), 2.8 (Langfuse).
+Contracts: `docs/DESIGN.md` sections 2.2 (lifecycle), 2.4 (events), 2.7 (provider registry), 2.8 (Langfuse).
 
 ## Rules
 - One monotonic clock (`t_ms`) for all events.
