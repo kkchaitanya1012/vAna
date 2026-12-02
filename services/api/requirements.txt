@@ -7,5 +7,5 @@ pydantic-settings==2.16.2
 pytest==9.2.0
 pytest-asyncio==1.4.1.post1
 SQLAlchemy[asyncio]==2.1.8
-uvicorn==0.54.0
+uvicorn==0.55.0
 PyYAML==6.0.3
