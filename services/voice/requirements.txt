@@ -9,4 +9,4 @@ pyOpenSSL==26.4.0
 pylibsrtp==1.0.0
 # Optional: personas from Langfuse instead of personas/*.md
 # langfuse
-PyYAML==6.0.3
+PyYAML==6.0.4
