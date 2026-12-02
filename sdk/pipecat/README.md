@@ -5,8 +5,10 @@ Send per-turn latency, transcripts and cost from any [Pipecat](https://github.co
 ## Install
 
 ```bash
-pip install -e path/to/vAna/sdk/pipecat
+pip install vana-pipecat
 ```
+
+Or from a checkout of the repository: `pip install -e sdk/pipecat`.
 
 It needs `pipecat-ai` 1.15 or later (below 2.0) and a running vAna API.
 

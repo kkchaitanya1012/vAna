@@ -38,7 +38,7 @@ More screens: [session list](docs/images/sessions.jpg), [a slower session](docs/
 Add one observer to the bot you already have. vAna finds the speech-to-text, language model and voice services in your pipeline, records every turn, and shows the call next to the ones you made in vAna.
 
 ```bash
-pip install -e path/to/vAna/sdk/pipecat     # the vana-pipecat package
+pip install vana-pipecat
 ```
 
 ```python

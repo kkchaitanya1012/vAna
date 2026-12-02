@@ -1,18 +1,33 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "vana-pipecat"
 version = "0.1.0"
-description = "Send per-turn latency, transcripts and cost from any Pipecat voice bot to vAna."
+description = "Send per-turn latency, transcripts and cost from any Pipecat voice bot to vAna, the open-source voice agent analytics app."
 readme = "README.md"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Chaitanya Kalluri" }]
 requires-python = ">=3.11"
 dependencies = ["pipecat-ai>=1.15,<2", "httpx>=0.27", "loguru>=0.7"]
+keywords = ["pipecat", "voice-ai", "voice-agent", "latency", "observability", "analytics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: System :: Monitoring",
+]
 
 [project.urls]
 Homepage = "https://github.com/kkchaitanya1012/vAna"
+Documentation = "https://github.com/kkchaitanya1012/vAna/tree/main/sdk/pipecat#readme"
+Issues = "https://github.com/kkchaitanya1012/vAna/issues"
+Changelog = "https://github.com/kkchaitanya1012/vAna/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 packages = ["vana_pipecat"]

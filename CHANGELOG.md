@@ -11,6 +11,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `docker compose up --build` runs the whole app: web, API (SQLite volume), voice server and a local TURN relay for call audio.
 - `NEXT_PUBLIC_ICE_SERVERS` (web build setting) for a TURN relay, and `VANA_API_INTERNAL_URL` for server-side rendering behind Docker.
 - Sample sessions: four fictional calls on real catalog stacks (natural, noticeable and slow verdicts, one interruption), loaded on first `docker compose up` so the app can be explored without keys. `python -m app.samples [--remove]`; `VANA_SAMPLES=0` skips them.
+- Release workflow for the `vana-pipecat` package: a `sdk-v*` tag publishes to PyPI, a manual run publishes to TestPyPI, both through trusted publishing.
 - Dependabot groups minor and patch updates and ignores the pinned WebRTC and crypto packages.
 - `sessions.source` column (migration `0004`), shown in the session list and session page for ingested calls.
 
