@@ -8,7 +8,7 @@ Auth, by configuration:
 - VANA_INGEST_KEY set: requests need `Authorization: Bearer <key>`.
 - Only VANA_INTERNAL_TOKEN set (the app is exposed): ingest is off until a key is set.
 - Neither set (local dev): open.
-Ingest routes only touch ingested sessions, never calls made in vAna.
+Ingest routes only touch ingested sessions, never calls made in vAna or sample data.
 """
 
 import hmac
@@ -52,7 +52,7 @@ def _provider(stage: str, cfg: IngestStage) -> str:
 
 async def _ingested(db: AsyncSession, session_id: uuid.UUID) -> Session:
     s = await db.get(Session, session_id)
-    if s is None or s.source == "vana":
+    if s is None or s.source in ("vana", "sample"):
         raise HTTPException(404, "session not found")
     return s
 

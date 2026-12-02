@@ -10,6 +10,7 @@ services:
       VOICE_URL: http://voice:8100
       PUBLIC_VOICE_URL: http://localhost:8100
       WEB_ORIGIN: http://localhost:3000
+      VANA_SAMPLES: ${VANA_SAMPLES:-1}  # fictional sample sessions; remove with: docker compose exec api python -m app.samples --remove
     volumes: [vana_data:/data]
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:

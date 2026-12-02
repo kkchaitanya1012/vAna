@@ -10,4 +10,5 @@ RUN useradd --uid 10001 --no-create-home vana && mkdir -p /data && chown vana /d
 USER vana
 ENV DATABASE_URL=sqlite+aiosqlite:////data/vana.db AUDIO_DIR=/data/audio
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# VANA_SAMPLES=1 adds fictional sample sessions on start (once), so the app can be explored without keys.
+CMD ["sh", "-c", "alembic upgrade head && if [ \"$VANA_SAMPLES\" = 1 ]; then python -m app.samples; fi && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

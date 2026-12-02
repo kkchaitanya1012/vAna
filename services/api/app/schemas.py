@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 
 class SttConfig(BaseModel):
@@ -91,6 +91,13 @@ class IngestSessionCreate(BaseModel):
     stt: IngestStage = IngestStage()
     llm: IngestStage = IngestStage()
     tts: IngestStage = IngestStage()
+
+    @field_validator("source")
+    @classmethod
+    def _not_reserved(cls, v: str) -> str:
+        if v in ("vana", "sample"):
+            raise ValueError("'vana' and 'sample' are reserved")
+        return v
 
 
 class TurnOut(BaseModel):

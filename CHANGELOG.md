@@ -10,10 +10,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `POST /ingest/sessions`, `/ingest/sessions/{id}/events` and `/ingest/sessions/{id}/audio`, protected by `VANA_INGEST_KEY`.
 - `docker compose up --build` runs the whole app: web, API (SQLite volume), voice server and a local TURN relay for call audio.
 - `NEXT_PUBLIC_ICE_SERVERS` (web build setting) for a TURN relay, and `VANA_API_INTERNAL_URL` for server-side rendering behind Docker.
+- Sample sessions: four fictional calls on real catalog stacks (natural, noticeable and slow verdicts, one interruption), loaded on first `docker compose up` so the app can be explored without keys. `python -m app.samples [--remove]`; `VANA_SAMPLES=0` skips them.
+- Dependabot groups minor and patch updates and ignores the pinned WebRTC and crypto packages.
 - `sessions.source` column (migration `0004`), shown in the session list and session page for ingested calls.
 
 ### Fixed
 
+- The missing-key warning on New session listed a key twice when one provider covers two steps, and now links to the sample sessions.
 - `services/api/requirements.txt` installs `SQLAlchemy[asyncio]`, which brings `greenlet`. Fresh installs failed to run migrations without it.
 - The voice server installs Pipecat's `groq` extra. Groq was in the catalog but failed to load on a fresh install (and in CI).
 - The voice server pins its WebRTC and crypto libraries. Newer `cryptography`/`pyOpenSSL`/`pylibsrtp` releases stalled the DTLS handshake, so calls never connected.

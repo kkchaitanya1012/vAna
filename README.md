@@ -95,6 +95,8 @@ cp .env.example .env          # then add your keys. Never commit .env
 docker compose up --build     # http://localhost:3000
 ```
 
+No keys yet? It still starts: four fictional sample sessions are loaded on first run, so you can explore the verdicts, waterfalls and Compare. They are marked "Sample data". Remove them with `docker compose exec api python -m app.samples --remove`, or skip them with `VANA_SAMPLES=0 docker compose up`.
+
 Compose runs four containers: the web app (`:3000`), the API (`:8000`, SQLite in the `vana_data` volume), the voice server (`:8100`) and a small TURN relay (`:3478`) that carries call audio between your browser and the voice container. All ports bind to `127.0.0.1` only.
 
 ### Without Docker
@@ -105,6 +107,7 @@ You need Python 3.12 and Node 20+.
 # 1. API (SQLite by default; Postgres via infra/docker-compose.yml)
 cd services/api && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 DATABASE_URL=sqlite+aiosqlite:////tmp/vana-dev.db .venv/bin/alembic upgrade head
+DATABASE_URL=sqlite+aiosqlite:////tmp/vana-dev.db .venv/bin/python -m app.samples   # optional sample sessions
 DATABASE_URL=sqlite+aiosqlite:////tmp/vana-dev.db .venv/bin/uvicorn app.main:app --port 8000
 
 # 2. Voice server (new terminal)

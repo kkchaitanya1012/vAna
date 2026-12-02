@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SelectField } from "@/components/select-field";
@@ -135,7 +136,8 @@ export function NewSessionForm({ providers, personas }: { providers: Providers; 
 
       {unavailable.length > 0 && (
         <p role="alert" className="rounded-panel border border-warn/40 bg-warn/10 px-4 py-3 text-warn">
-          Add {unavailable.map((p) => p.env).join(", ")} to .env to use {unavailable.map((p) => p.label).join(", ")}.
+          Add {[...new Set(unavailable.map((p) => p.env))].join(", ")} to .env to use {unavailable.map((p) => p.label).join(", ")}.{" "}
+          Meanwhile, <Link href="/sessions" className="underline underline-offset-4">explore the sample sessions</Link>.
         </p>
       )}
       {error && <p role="alert" className="rounded-panel border border-bad/40 bg-bad/10 px-4 py-3 text-bad">{error}</p>}

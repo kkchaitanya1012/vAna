@@ -7,7 +7,7 @@ import { SpectrumBar, stageParts } from "@/components/spectrum-bar";
 import { StatusBadge } from "@/components/status-badge";
 import { ToneGlyph } from "@/components/tone-glyph";
 import type { SessionOut } from "@/lib/api";
-import { fmtMs, fmtUsd, latencyTone } from "@/lib/format";
+import { fmtMs, fmtUsd, latencyTone, sourceNote } from "@/lib/format";
 
 const MAX = 4;
 
@@ -76,7 +76,7 @@ export function SessionTable({ rows }: { rows: SessionOut[] }) {
                 <p className="mono mt-1 truncate text-xs text-muted">{s.llm_model ?? s.llm_provider} · {s.tts_provider}</p>
                 <div className="mt-3"><Response s={s} max={max} /></div>
                 <p className="num mt-3 text-xs text-muted">
-                  {s.persona_name}{s.source !== "vana" ? ` · via ${s.source}` : ""} · {s.summary?.responded_turns ?? 0} turns · {fmtUsd(s.summary?.cost_usd?.total)}
+                  {s.persona_name}{sourceNote(s.source)} · {s.summary?.responded_turns ?? 0} turns · {fmtUsd(s.summary?.cost_usd?.total)}
                 </p>
               </div>
             </div>
@@ -106,7 +106,7 @@ export function SessionTable({ rows }: { rows: SessionOut[] }) {
                   <Link href={`/sessions/${s.id}`} suppressHydrationWarning className="num font-medium underline-offset-4 hover:underline">
                     {when(s.created_at)}
                   </Link>
-                  <p className="text-xs text-muted">{s.persona_name}{s.source !== "vana" ? ` · via ${s.source}` : ""}</p>
+                  <p className="text-xs text-muted">{s.persona_name}{sourceNote(s.source)}</p>
                 </td>
                 <td className="px-4 py-4">
                   <p className="mono max-w-[16rem] truncate text-[13px]">{s.llm_model ?? s.llm_provider}</p>

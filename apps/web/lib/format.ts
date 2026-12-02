@@ -30,3 +30,9 @@ export function fmtUsd(v: number | null | undefined): string {
   if (v === 0) return "$0";
   return v < 0.01 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
 }
+
+/** Where a session came from, for list rows: empty for calls made in vAna. */
+export function sourceNote(source: string): string {
+  if (source === "vana") return "";
+  return source === "sample" ? " · sample data" : ` · via ${source}`;
+}

@@ -3,12 +3,34 @@ updates:
   - package-ecosystem: pip
     directory: /services/api
     schedule: { interval: weekly }
+    groups:
+      api-minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: pip
     directory: /services/voice
     schedule: { interval: weekly }
+    groups:
+      voice-minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      # Pinned on purpose: newer releases stalled the WebRTC (DTLS) handshake, so calls never connected.
+      # CI makes no real call, so it would not catch this. Upgrade by hand and test a call first.
+      - dependency-name: aiortc
+      - dependency-name: aioice
+      - dependency-name: cryptography
+      - dependency-name: pyopenssl
+      - dependency-name: pylibsrtp
   - package-ecosystem: npm
     directory: /apps/web
     schedule: { interval: weekly }
+    groups:
+      web-minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      # Majors need a deliberate upgrade: @types/node follows the Node runtime (22), TypeScript majors change the compiler.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
