@@ -1,6 +1,8 @@
+import asyncio
 import json
 
 import httpx
+import pytest
 from pipecat.frames.frames import (
     BotStartedSpeakingFrame,
     LLMFullResponseEndFrame,
@@ -14,11 +16,18 @@ from pipecat.frames.frames import (
     VADUserStoppedSpeakingFrame,
 )
 from pipecat.observers.base_observer import FramePushed, ProcessorSetUp
+from pipecat.pipeline.pipeline import Pipeline
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.deepgram.stt import DeepgramSTTService
 
 from vana_pipecat import VanaObserver
+from vana_pipecat import ingest
 from vana_pipecat.ingest import describe_service
+
+
+@pytest.fixture(autouse=True)
+def short_setup_wait(monkeypatch):
+    monkeypatch.setattr(ingest, "SETUP_WAIT_S", 0.2)
 
 
 class FakeApi:
@@ -104,3 +113,18 @@ async def test_events_are_kept_until_the_session_exists():
     await obs.cleanup()
     assert calls["n"] == 2
     assert [e["type"] for e in api.events] == ["session_started", "session_closed"]
+
+
+async def test_session_waits_for_services_set_up_after_the_pipeline_started():
+    # Pipecat can start the pipeline before a slow service (here speech-to-text) finishes setting up.
+    api = FakeApi()
+    obs = observer(api)
+    await obs.on_pipeline_started()
+
+    async def late_setup():
+        await asyncio.sleep(0.05)
+        await obs.on_processor_setup(ProcessorSetUp(DeepgramSTTService(api_key="x"), 0, 0))
+        await obs.on_processor_setup(ProcessorSetUp(Pipeline([]), 0, 0))
+
+    await asyncio.gather(late_setup(), obs.cleanup())
+    assert api.created["stt"]["service"].endswith("DeepgramSTTService")

@@ -10,11 +10,13 @@ pipeline by itself, so vAna can label the call and estimate its cost. It creates
 the session when the pipeline starts and closes it when the pipeline ends.
 """
 
+import asyncio
 import os
 
 import httpx
 from loguru import logger
 from pipecat.observers.base_observer import FramePushed, ProcessorSetUp
+from pipecat.pipeline.base_pipeline import BasePipeline
 from pipecat.services.llm_service import LLMService
 from pipecat.services.stt_service import STTService
 from pipecat.services.tts_service import TTSService
@@ -23,6 +25,9 @@ from vana_pipecat.events import ApiEvents
 from vana_pipecat.observer import SessionMetricsObserver
 
 _STAGES = (("stt", STTService), ("llm", LLMService), ("tts", TTSService))
+# Pipecat sets processors up concurrently and can start the pipeline before slow services
+# (Deepgram, Cartesia) finish, so the session waits this long at most for the stack to be known.
+SETUP_WAIT_S = 3.0
 
 
 def _setting(processor, name: str) -> str | None:
@@ -63,6 +68,7 @@ class VanaObserver(SessionMetricsObserver):
         self._overrides = {"stt": stt or {}, "llm": llm or {}, "tts": tts or {}}
         self._detected: dict[str, dict] = {}
         self._started = self._closed = False
+        self._setup_done = asyncio.Event()
         self.client = ApiEvents(url, prefix="/ingest", headers={"authorization": f"Bearer {key}"} if key else {},
                                 open_session=self._create_session)
         super().__init__(self.client)
@@ -75,6 +81,9 @@ class VanaObserver(SessionMetricsObserver):
         found = describe_service(processor)
         if found and found[0] not in self._detected:
             self._detected[found[0]] = found[1]
+        known = self._detected.keys() | {stage for stage, o in self._overrides.items() if o}
+        if isinstance(processor, BasePipeline) or known >= {"stt", "llm", "tts"}:
+            self._setup_done.set()  # a pipeline finished setting up, or every step is known
 
     def stack(self) -> dict:
         """What will be sent for each step: detected values, with any overrides on top."""
@@ -85,6 +94,10 @@ class VanaObserver(SessionMetricsObserver):
         return out
 
     async def _create_session(self, http: httpx.AsyncClient) -> str:
+        try:
+            await asyncio.wait_for(self._setup_done.wait(), SETUP_WAIT_S)
+        except TimeoutError:
+            pass  # send what was found; events stay buffered meanwhile
         r = await http.post(f"{self.client._base}", json={"name": self._label, "source": self._source, **self.stack()})
         r.raise_for_status()
         sid = r.json()["session_id"]
