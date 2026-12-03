@@ -21,6 +21,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `services/api/requirements.txt` installs `SQLAlchemy[asyncio]`, which brings `greenlet`. Fresh installs failed to run migrations without it.
 - The voice server installs Pipecat's `groq` extra. Groq was in the catalog but failed to load on a fresh install (and in CI).
 - The voice server pins its WebRTC and crypto libraries. Newer `cryptography`/`pyOpenSSL`/`pylibsrtp` releases stalled the DTLS handshake, so calls never connected.
+- `vana-pipecat` waits up to 3 seconds for the bot's services to finish setting up before it creates the session. Pipecat can start the pipeline before a slow service such as Deepgram is ready, so real calls were recorded with an unknown speech-to-text provider and no speech-to-text cost. The package README now lists the crypto versions that let a SmallWebRTC bot connect.
 
 ## [0.1.0]
 

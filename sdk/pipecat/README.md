@@ -47,6 +47,14 @@ The observer:
 
 Times come from the observer's own monotonic clock, at the moment frames pass through your pipeline. They are server-side: they do not include the caller's microphone or network. Recordings are not sent by the observer; you can upload a WAV yourself with `observer.client.upload_audio(wav_bytes)` before the pipeline ends.
 
+## Troubleshooting
+
+**The browser never connects to a SmallWebRTC bot.** This is a Pipecat and aiortc issue, not one in this package, but a fresh install hits it. With current releases of the crypto packages that aiortc uses, the WebRTC handshake stalls and Pipecat logs `Timeout establishing the connection to the remote peer`. These versions work with `pipecat-ai` 1.15:
+
+```bash
+pip install aiortc==1.15.0 aioice==0.12.1 cryptography==50.0.2 pyOpenSSL==26.4.0 pylibsrtp==1.0.0
+```
+
 ## Test
 
 ```bash
