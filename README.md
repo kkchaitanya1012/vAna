@@ -1,3 +1,7 @@
+
+
+
+
 # vAna
 
 [![CI](https://github.com/kkchaitanya1012/vAna/actions/workflows/ci.yml/badge.svg)](https://github.com/kkchaitanya1012/vAna/actions/workflows/ci.yml)
@@ -9,7 +13,7 @@ Use it two ways: talk to a test agent in the browser, or add one observer to **y
 
 ![vAna demo: a call's verdict, where the wait went, then the turn-by-turn waterfall (sample data)](docs/images/demo.gif)
 
-<!-- Demo video: drag brag-output/demo.mp4 (muted) into this file on github.com to get a hosted link, then paste it here. -->
+https://github.com/user-attachments/assets/82428a98-06f4-4e6c-8f38-47a011394a0c
 
 ![The new-session screen: choose how the agent hears, thinks and speaks](docs/images/home.jpg)
 
