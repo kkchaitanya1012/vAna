@@ -57,7 +57,46 @@ task = PipelineTask(
 )
 ```
 
-When the pipeline ends, the call is analyzed like any other: verdict, four-step waterfall, transcript, and cost when the provider is in `config/providers.yaml`. Details and options: [`sdk/pipecat/README.md`](sdk/pipecat/README.md). Any other bot can send the same events over HTTP: see `POST /ingest/sessions` in [`docs/DESIGN.md`](docs/DESIGN.md) section 2.3.
+When the pipeline ends, the call is analyzed like any other: verdict, four-step waterfall, transcript, and cost when the provider is in `config/providers.yaml`. Details and options: [`sdk/pipecat/README.md`](sdk/pipecat/README.md).
+
+## Integrate any other stack
+
+vAna is not tied to Pipecat. Any chained voice agent (speech to text, then a language model, then a voice, from any vendors) can send its timings over HTTP. There is no SDK for other frameworks yet, so you map your own callbacks to vAna's events. Four calls:
+
+```bash
+API=http://localhost:8000   # add -H "Authorization: Bearer $VANA_INGEST_KEY" when a key is set
+
+# 1. Create a session. Name the providers so vAna can label the call and estimate its cost.
+curl -s -X POST $API/ingest/sessions -H 'content-type: application/json' -d '{
+  "name": "support-bot", "source": "custom",
+  "stt": {"provider": "deepgram", "model": "nova-3"},
+  "llm": {"provider": "openai", "model": "gpt-4.1-mini"},
+  "tts": {"provider": "cartesia", "voice": "<voice-id>"}}'
+# -> {"session_id": "..."}
+
+# 2. Send events as they happen (batch them if you like). One clock for the whole call:
+#    t_ms is milliseconds since the call started. seq increases; repeats are ignored.
+curl -s -X POST $API/ingest/sessions/$SID/events -H 'content-type: application/json' -d '{"events": [
+  {"seq": 1, "type": "session_started",       "t_ms": 0,    "payload": {"epoch_ms": 1764800000000}},
+  {"seq": 2, "type": "user_started_speaking", "t_ms": 400,  "turn_idx": 0},
+  {"seq": 3, "type": "user_stopped_speaking", "t_ms": 2100, "turn_idx": 0},
+  {"seq": 4, "type": "stt_final",             "t_ms": 2350, "turn_idx": 0, "payload": {"text": "What are your hours?"}},
+  {"seq": 5, "type": "llm_started",           "t_ms": 2380, "turn_idx": 0},
+  {"seq": 6, "type": "llm_first_token",       "t_ms": 2790, "turn_idx": 0},
+  {"seq": 7, "type": "tts_first_byte",        "t_ms": 2980, "turn_idx": 0},
+  {"seq": 8, "type": "bot_started_speaking",  "t_ms": 3010, "turn_idx": 0},
+  {"seq": 9, "type": "llm_completed",         "t_ms": 3300, "turn_idx": 0, "payload": {"text": "We are open nine to five."}},
+  {"seq": 10, "type": "bot_stopped_speaking", "t_ms": 4900, "turn_idx": 0}]}'
+
+# 3. Optional: upload the recording (WAV, caller on the left channel, agent on the right).
+curl -s -X PUT $API/ingest/sessions/$SID/audio -H 'content-type: audio/wav' --data-binary @call.wav
+
+# 4. Close the session. vAna then derives the turns, the four-step waterfall and the cost.
+curl -s -X POST $API/ingest/sessions/$SID/events -H 'content-type: application/json' -d '{"events": [
+  {"seq": 11, "type": "session_closed", "t_ms": 5200}]}'
+```
+
+Every event of a turn carries the same `turn_idx`. Token and character counts for the cost estimate go in `metrics` events (`{"kind": "llm_usage", "prompt_tokens": 120, "completion_tokens": 18}` and `{"kind": "tts_chars", "chars": 25}`). The full event list is in [`docs/DESIGN.md`](docs/DESIGN.md) section 2.4. An adapter for LiveKit Agents is the next planned integration.
 
 ## How vAna compares
 
