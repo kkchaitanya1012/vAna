@@ -7,7 +7,9 @@
 
 Use it two ways: talk to a test agent in the browser, or add one observer to **your own Pipecat bot** and every call shows up in vAna. Your calls and keys stay on your machine.
 
-<!-- Demo video: drag brag.mp4 into this file on github.com to get a hosted link, then paste it here. -->
+![vAna demo: a call's verdict, where the wait went, then the turn-by-turn waterfall (sample data)](docs/images/demo.gif)
+
+<!-- Demo video: drag brag-output/demo.mp4 (muted) into this file on github.com to get a hosted link, then paste it here. -->
 
 ![The new-session screen: choose how the agent hears, thinks and speaks](docs/images/home.jpg)
 
