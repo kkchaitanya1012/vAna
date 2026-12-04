@@ -30,7 +30,7 @@ Out of scope: problems in third-party providers or libraries (report those upstr
 The local defaults are open on purpose. Before you expose an instance to the internet, follow "Before you expose it to the internet" in the [README](README.md#before-you-expose-it-to-the-internet). In short:
 
 - Set `VANA_INTERNAL_TOKEN` so only the API and the voice server can call each other's control routes.
-- Put your own sign-in and rate limits in front of it, and set spend limits in each provider's dashboard.
+- The API has no user accounts: anyone who can reach it can read every session and recording and start calls. Put your own sign-in and rate limits in front of it, and set spend limits in each provider's dashboard.
 - Keep the cost guards on (`VANA_MAX_CALL_S`, `VANA_IDLE_S`, `VANA_MAX_CONCURRENT`).
 - Remember that calls are recorded to disk. Tell people, and decide how long you keep recordings.
 - Never commit `.env` or share provider keys.

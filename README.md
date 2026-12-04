@@ -153,6 +153,7 @@ Tested with real calls: Deepgram, Groq Whisper, Cartesia (speech to text and voi
 
 Local defaults are open on purpose. Before anyone else can reach the API or the voice server:
 
+- The API has no user accounts. Anyone who can reach it can list every session, read transcripts, download call recordings, end sessions and start new calls on your provider keys (`POST /sessions` is the route the browser uses). `VANA_INTERNAL_TOKEN` does not change this. Put sign-in in front of the API, or keep it on a private network.
 - Set `VANA_INTERNAL_TOKEN` (a long random value, same in the API and voice server environments). Without it, the voice server's `/start` and `/stop` and the API's event and audio-upload routes accept anyone, so a stranger could start calls on your provider keys.
 - The voice server's `/api/offer` has to be public for browsers to connect. It only accepts a session that the API registered through `/start`.
 - Add your own sign-in or rate limits in front (see the optional extension seams in `services/api/app/extensions.py`), and set spend limits in each provider's dashboard.
