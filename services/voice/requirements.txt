@@ -1,5 +1,5 @@
 -e ../../sdk/pipecat
-pipecat-ai[runner,daily,deepgram,openrouter,cartesia,groq,silero,webrtc]==1.15.0
+pipecat-ai[runner,daily,deepgram,openrouter,cartesia,groq,silero,webrtc]==1.18.0
 python-dotenv==1.2.4
 # WebRTC stack pinned to versions tested with SmallWebRTC (newer aiortc/aioice fail the DTLS handshake here)
 aiortc==1.15.0
@@ -9,4 +9,4 @@ pyOpenSSL==26.4.0
 pylibsrtp==1.0.0
 # Optional: personas from Langfuse instead of personas/*.md
 # langfuse
-PyYAML==6.0.3
+PyYAML==6.0.4
