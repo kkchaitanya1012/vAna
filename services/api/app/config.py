@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     max_audio_mb: int = 200
     internal_token: str = Field("", validation_alias="VANA_INTERNAL_TOKEN")  # shared with the voice server; empty = no check (local dev)
     ingest_key: str = Field("", validation_alias="VANA_INGEST_KEY")  # bearer key for /ingest; see ingest.py for when it is required
+    pending_ttl_s: float = Field(60, validation_alias="VANA_PENDING_TTL_S")  # same setting the voice server uses to drop unconnected calls
     extensions: str = Field("", validation_alias="VANA_EXTENSIONS")  # comma-separated module names, each with setup(app); empty = none
 
 

@@ -21,6 +21,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- A call whose browser never connected stayed "starting" forever. Once the voice server has dropped it (`VANA_PENDING_TTL_S` plus 30 seconds), the API marks it failed with "The browser never connected, so the call did not start."
+
 - The missing-key warning on New session listed a key twice when one provider covers two steps, and now links to the sample sessions.
 - `services/api/requirements.txt` installs `SQLAlchemy[asyncio]`, which brings `greenlet`. Fresh installs failed to run migrations without it.
 - The voice server installs Pipecat's `groq` extra. Groq was in the catalog but failed to load on a fresh install (and in CI).

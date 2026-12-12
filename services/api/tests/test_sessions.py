@@ -199,3 +199,37 @@ async def test_save_persona_passes_through_and_checks_name(client, voice):
     voice.fail_save = (403, "Saving personas is off.")
     r = await client.put("/personas/ok", json={"prompt": "Hi."})
     assert r.status_code == 403 and "off" in r.json()["detail"]
+
+
+async def test_unconnected_session_is_marked_failed(client, voice):
+    from datetime import datetime, timedelta, timezone
+    from app.db import get_db
+    from app.main import app
+    from app.models import Session
+
+    sid = (await client.post("/sessions", json={"persona": "default"})).json()["session_id"]
+    assert (await client.get(f"/sessions/{sid}")).json()["status"] == "starting"  # still inside the voice server's window
+
+    async for db in app.dependency_overrides[get_db]():
+        s = await db.get(Session, uuid.UUID(sid))
+        s.created_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+        await db.commit()
+
+    got = (await client.get(f"/sessions/{sid}")).json()
+    assert got["status"] == "failed" and "never connected" in got["error"] and got["ended_at"]
+    assert (await client.get("/sessions")).json()[0]["status"] == "failed"
+
+
+async def test_old_live_session_is_left_alone(client, voice):
+    from datetime import datetime, timedelta, timezone
+    from app.db import get_db
+    from app.main import app
+    from app.models import Session
+
+    sid = (await client.post("/sessions", json={"persona": "default"})).json()["session_id"]
+    async for db in app.dependency_overrides[get_db]():
+        s = await db.get(Session, uuid.UUID(sid))
+        s.created_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+        s.status = "live"
+        await db.commit()
+    assert (await client.get(f"/sessions/{sid}")).json()["status"] == "live"

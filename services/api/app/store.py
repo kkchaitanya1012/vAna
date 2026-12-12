@@ -1,6 +1,6 @@
 """Writing a session's events and recording. Shared by the voice server's internal routes and /ingest."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request
 from sqlalchemy import select
@@ -11,6 +11,28 @@ from app.config import settings
 from app.derive import finalize_session
 from app.models import Event, Session, utcnow
 from app.schemas import EventIn
+
+
+NEVER_CONNECTED = "The browser never connected, so the call did not start."
+GRACE_S = 30  # past the voice server's own limit, so a call it would still accept is never marked failed
+
+
+async def expire_unconnected(db: AsyncSession) -> None:
+    """Mark vAna calls that never connected as failed.
+
+    The voice server forgets a started call after VANA_PENDING_TTL_S with no browser offer; without this the
+    session row would say "starting" forever. Runs on read, so no background job is needed. Idempotent.
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(seconds=settings.pending_ttl_s + GRACE_S)
+    stale = await db.scalars(select(Session).where(Session.status == "starting", Session.source == "vana"))
+    changed = False
+    for s in stale:
+        created = s.created_at if s.created_at.tzinfo else s.created_at.replace(tzinfo=timezone.utc)  # SQLite drops tzinfo
+        if created < cutoff:
+            s.status, s.error, s.ended_at = "failed", NEVER_CONNECTED, utcnow()
+            changed = True
+    if changed:
+        await db.commit()
 
 
 async def store_events(db: AsyncSession, s: Session, events: list[EventIn]) -> None:

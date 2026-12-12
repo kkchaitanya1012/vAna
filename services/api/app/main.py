@@ -12,7 +12,7 @@ from app.db import get_db
 from app import catalog, extensions, metrics, voices
 from app.derive import finalize_session
 from app.models import Event, Session, Turn, utcnow
-from app.store import store_audio, store_events
+from app.store import expire_unconnected, store_audio, store_events
 from app.ingest import router as ingest_router
 from app.schemas import AudioInfo, CompareItem, EventsIn, PersonaSave, SessionCreate, SessionCreated, SessionDetail, SessionOut, TurnOut
 from app.voice_client import VoiceClient, VoiceError, get_voice
@@ -168,6 +168,7 @@ async def list_sessions(
     db: AsyncSession = Depends(get_db),
 ):
     """`provider` matches any of the three steps (speech to text, language model, voice)."""
+    await expire_unconnected(db)
     q = select(Session).order_by(Session.created_at.desc()).limit(min(limit, 200))
     if persona:
         q = q.where(Session.persona_name == persona)
@@ -185,6 +186,7 @@ async def compare(ids: str, db: AsyncSession = Depends(get_db)):
         raise HTTPException(422, "ids must be a comma-separated list of session ids")
     if not 2 <= len(wanted) <= 4:
         raise HTTPException(422, "compare 2 to 4 sessions")
+    await expire_unconnected(db)
     found = {s.id: s for s in await db.scalars(select(Session).where(Session.id.in_(wanted)))}
     if len(found) != len(wanted):
         raise HTTPException(404, "session not found")
@@ -201,6 +203,7 @@ async def compare(ids: str, db: AsyncSession = Depends(get_db)):
 
 @app.get("/sessions/{session_id}", response_model=SessionDetail)
 async def get_session(session_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    await expire_unconnected(db)
     s = await db.get(Session, session_id)
     if s is None:
         raise HTTPException(404, "session not found")
