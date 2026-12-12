@@ -4,7 +4,16 @@ from app.config import settings
 
 
 class VoiceError(Exception):
-    pass
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status  # a 4xx from the voice server is passed on; None means 502
+
+
+def _detail(r: httpx.Response) -> str:
+    if r.headers.get("content-type", "").startswith("application/json"):
+        d = r.json().get("detail", r.text)
+        return d if isinstance(d, str) else r.text
+    return r.text
 
 
 def _headers() -> dict[str, str]:
@@ -21,7 +30,17 @@ class VoiceClient:
         except httpx.HTTPError as e:
             raise VoiceError(f"voice server unreachable: {e}") from e
         if r.status_code >= 400:
-            raise VoiceError(r.json().get("detail", r.text) if r.headers.get("content-type", "").startswith("application/json") else r.text)
+            raise VoiceError(_detail(r))
+        return r.json()
+
+    async def save_persona(self, name: str, prompt: str) -> dict:
+        try:
+            async with httpx.AsyncClient(timeout=10) as c:
+                r = await c.put(f"{settings.voice_url}/personas/{name}", json={"prompt": prompt}, headers=_headers())
+        except httpx.HTTPError as e:
+            raise VoiceError(f"voice server unreachable: {e}") from e
+        if r.status_code >= 400:
+            raise VoiceError(_detail(r), r.status_code if r.status_code < 500 else None)
         return r.json()
 
     async def personas(self) -> list[dict]:

@@ -127,8 +127,17 @@ Total: about 9 to 10 weeks. M1 to M4 is the minimum useful product (about 4.5 we
 
 ---
 
+## V2 — Personas and temperature (2026-12-12)
+**Goal:** tune how the agent behaves per call, and see the effect in analytics.
+
+- Persona selection plus a full-prompt editor on New session. Edits apply to one call and are stored on the session; "Save as persona" writes a file only when `VANA_PERSONA_WRITE=1` and `VANA_INTERNAL_TOKEN` are set.
+- LLM temperature 0 to 2 per call, or the provider default. Stored on the session; shown on the session and compare pages.
+- Migration `0005` (`llm_temperature`, `system_prompt`), additive and nullable.
+
+**Exit check:** two calls on the same stack, one with an edited prompt at temperature 0.2 and one with the saved persona at the default, each show their own prompt and temperature on the session and compare pages.
+
 ## Later (not scheduled)
-- In-app persona editor.
+- Persona versions and delete in the editor.
 - Client-side mic-to-speaker latency measurement.
 - Speech-to-speech mode (OpenAI Realtime, Gemini Live) as a comparison target.
 - Scripted test calls for repeatable benchmarks.

@@ -293,3 +293,8 @@ select.field option { background: var(--bg); color: var(--text); }
   .orb-ring, .orb-bloom, .orb-iris, .lane-line, .ambient i, .rise, .float { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Range (temperature). Lives in the Thinking step, so it takes that stage's colour. ---------- */
+.range { accent-color: var(--stage-think); height: 20px; cursor: pointer; }
+.range[data-unset] { accent-color: var(--text-muted); opacity: 0.6; }
+.range:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 9999px; }

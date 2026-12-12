@@ -16,6 +16,7 @@ from app.voice_client import VoiceError, get_voice
 class FakeVoice:
     def __init__(self):
         self.started, self.stopped, self.fail = [], [], None
+        self.saved, self.fail_save = [], None
 
     async def start(self, session_id, body):
         if self.fail:
@@ -25,6 +26,12 @@ class FakeVoice:
 
     async def personas(self):
         return [{"name": "default", "preview": "You are a friendly voice assistant", "hash": "abc12345"}]
+
+    async def save_persona(self, name, prompt):
+        if self.fail_save:
+            raise VoiceError(self.fail_save[1], self.fail_save[0])
+        self.saved.append((name, prompt))
+        return {"name": name, "preview": prompt, "hash": "h", "prompt": prompt}
 
     async def stop(self, session_id):
         self.stopped.append(session_id)

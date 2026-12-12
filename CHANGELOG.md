@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Persona editing: New session shows the selected persona's full prompt. Edits apply to that call only and are stored on the session (`sessions.system_prompt`, shown on the session page). "Save as persona" writes a persona file through `PUT /personas/{name}`, which is off unless `VANA_PERSONA_WRITE=1` and `VANA_INTERNAL_TOKEN` are set. With Langfuse prompts, the editor starts empty and any text typed overrides the Langfuse prompt for that call.
+- LLM temperature: optional 0 to 2 per call (`llm.temperature`), stored as `sessions.llm_temperature` and shown on the session and compare pages. Left unset, nothing is sent and the provider default applies.
+- Migration `0005` adds both nullable columns.
+
 - Record calls from your own Pipecat bot: the `vana-pipecat` package (`sdk/pipecat`) adds one observer that finds the bot's stack, streams per-turn events, and closes the session when the pipeline ends.
 - `POST /ingest/sessions`, `/ingest/sessions/{id}/events` and `/ingest/sessions/{id}/audio`, protected by `VANA_INGEST_KEY`.
 - `docker compose up --build` runs the whole app: web, API (SQLite volume), voice server and a local TURN relay for call audio.

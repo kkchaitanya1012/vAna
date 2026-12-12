@@ -91,12 +91,21 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Chip>{s.persona_name}{s.prompt_version ? ` v${s.prompt_version}` : s.prompt_hash ? ` · ${s.prompt_hash}` : ""}</Chip>
-          <Chip mono>{s.llm_model ?? s.llm_provider}</Chip>
+          <Chip>{s.persona_name}{s.system_prompt ? " · edited" : s.prompt_version ? ` v${s.prompt_version}` : s.prompt_hash ? ` · ${s.prompt_hash}` : ""}</Chip>
+          <Chip mono>{s.llm_model ?? s.llm_provider}{s.llm_temperature != null ? ` · temp ${s.llm_temperature.toFixed(1)}` : ""}</Chip>
           <Chip>{s.stt_provider} · {s.tts_provider}</Chip>
           {s.source === "sample" ? <Chip>Sample data</Chip> : s.source !== "vana" && <Chip>From your bot · {s.source}</Chip>}
         </div>
       </div>
+
+      {s.system_prompt && (
+        <details className="panel max-w-3xl rounded-panel px-5 py-4">
+          <summary className="cursor-pointer text-[13px] font-medium">
+            Prompt used in this call <span className="mono text-muted">{s.prompt_hash}</span>
+          </summary>
+          <p className="mt-3 whitespace-pre-wrap text-[13px] leading-relaxed text-muted">{s.system_prompt}</p>
+        </details>
+      )}
 
       {s.error && (
         <p role="alert" className="panel max-w-xl rounded-panel border-bad/40 px-4 py-3 text-bad">{s.error}</p>

@@ -106,8 +106,10 @@ All JSON. IDs are UUIDv7 (time-ordered).
 ```http
 POST /sessions
 { "persona": "support-agent",
+  "system_prompt": "...",            // optional, 1 to 8000 chars: edited prompt for this call only
   "stt": { "provider": "deepgram", "model": "nova-3" },
-  "llm": { "provider": "anthropic", "model": "claude-haiku-5-5" },
+  "llm": { "provider": "anthropic", "model": "claude-haiku-5-5",
+           "temperature": 0.7 },      // optional, 0 to 2; omitted = provider default
   "tts": { "provider": "cartesia", "voice": "<voice-id>" } }
 -> 201 { "session_id": "...", "room_url": "...", "token": "..." }
 
@@ -116,7 +118,8 @@ POST /sessions/{id}/events         body: { "events": [Event, ...] } -> 204
 GET  /sessions?persona=&provider=&limit=&cursor=
 GET  /sessions/{id}                -> Session + turns[] + summary + audio_url (presigned)
 GET  /compare?ids=a,b,c            -> per-session summary + stage averages + per-turn V2V
-GET  /personas                     -> [{ name, versions, production_version }]
+GET  /personas                     -> [{ name, preview, hash, prompt }]
+PUT  /personas/{name}              body: { "prompt": "..." } -> persona; 403 unless VANA_PERSONA_WRITE=1 and VANA_INTERNAL_TOKEN set; prompt omitted with Langfuse
 GET  /providers                    -> { stt: [...], llm: [...], tts: [...] } with models/voices
 ```
 
@@ -195,8 +198,11 @@ CREATE TABLE sessions (
   ended_at        timestamptz,
   persona_name    text NOT NULL,
   prompt_version  int,
+  prompt_hash     text,             -- fingerprint of the prompt text used
+  system_prompt   text,             -- set only when the prompt was edited for this call
   stt_provider    text NOT NULL, stt_model text,
   llm_provider    text NOT NULL, llm_model text,
+  llm_temperature double precision, -- NULL = provider default
   tts_provider    text NOT NULL, tts_voice text,
   audio_key       text,
   summary         jsonb,

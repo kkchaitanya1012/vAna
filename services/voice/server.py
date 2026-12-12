@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=True)
 
@@ -27,6 +27,7 @@ from pipecat.transports.smallwebrtc.request_handler import (
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 
 from vana_pipecat.events import ApiEvents
+import persona as personas_mod
 from persona import list_personas, load_persona, prompt_hash
 from session import SessionConfig, SessionHandle, _secs, run_session
 
@@ -52,9 +53,14 @@ def _prune_pending() -> None:
 class StartBody(BaseModel):
     session_id: str
     persona: str = "default"
+    system_prompt: str | None = Field(None, min_length=1, max_length=personas_mod.PROMPT_MAX)  # edited for this call only
     stt: dict = {"provider": "deepgram"}
     llm: dict = {"provider": "openrouter", "model": "meta-llama/llama-3.3-70b-instruct"}
     tts: dict = {"provider": "cartesia"}
+
+
+class PersonaBody(BaseModel):
+    prompt: str = Field(min_length=1, max_length=personas_mod.PROMPT_MAX)
 
 
 class StopBody(BaseModel):
@@ -74,7 +80,13 @@ async def start(body: StartBody):
     if len(pending) + len(running) >= int(_secs("VANA_MAX_CONCURRENT", 10)):
         raise HTTPException(503, "The demo is busy right now. Try again in a minute.")
     try:
-        prompt, version = load_persona(body.persona)
+        if body.system_prompt is not None:
+            personas_mod.check_name(body.persona)  # still recorded as the persona it was edited from
+            prompt, version = body.system_prompt.strip(), None
+            if not prompt:
+                raise ValueError("The prompt is empty")
+        else:
+            prompt, version = load_persona(body.persona)
         cfg = SessionConfig(body.session_id, body.persona, prompt, version, prompt_hash(prompt), body.stt, body.llm, body.tts)
         cfg.validate()
     except (ValueError, FileNotFoundError) as e:
@@ -86,6 +98,16 @@ async def start(body: StartBody):
 @app.get("/personas")
 async def personas():
     return list_personas()
+
+
+@app.put("/personas/{name}", dependencies=[Depends(require_internal)])
+async def save_persona(name: str, body: PersonaBody):
+    if not personas_mod.writable():
+        raise HTTPException(403, "Saving personas is off. Set VANA_PERSONA_WRITE=1 and VANA_INTERNAL_TOKEN in .env, then restart the API and voice server.")
+    try:
+        return personas_mod.save_persona(name, body.prompt)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/stop", status_code=202, dependencies=[Depends(require_internal)])

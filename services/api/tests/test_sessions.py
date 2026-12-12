@@ -1,3 +1,4 @@
+import pytest
 import uuid
 
 
@@ -159,3 +160,42 @@ async def test_compare_validates_ids(client):
     assert (await client.get(f"/compare?ids={a},{uuid.uuid4()}")).status_code == 404
     five = ",".join(str(uuid.uuid4()) for _ in range(5))
     assert (await client.get(f"/compare?ids={five}")).status_code == 422
+
+
+async def test_create_stores_temperature_and_edited_prompt(client, voice):
+    r = await client.post("/sessions", json={"persona": "default", "system_prompt": "  Be brief.  ",
+                                             "llm": {"provider": "openrouter", "model": "m", "temperature": 0.4}})
+    assert r.status_code == 201
+    _, sent = voice.started[0]
+    assert sent["system_prompt"] == "Be brief." and sent["llm"]["temperature"] == 0.4
+    got = (await client.get(f"/sessions/{r.json()['session_id']}")).json()
+    assert got["llm_temperature"] == 0.4 and got["system_prompt"] == "Be brief."
+
+
+async def test_create_without_overrides_sends_none(client, voice):
+    r = await client.post("/sessions", json={"persona": "default"})
+    _, sent = voice.started[0]
+    assert "system_prompt" not in sent and "temperature" not in sent["llm"]
+    got = (await client.get(f"/sessions/{r.json()['session_id']}")).json()
+    assert got["llm_temperature"] is None and got["system_prompt"] is None
+
+
+@pytest.mark.parametrize("body", [
+    {"llm": {"temperature": 2.5}},
+    {"llm": {"temperature": -0.1}},
+    {"system_prompt": "   "},
+    {"system_prompt": "x" * 8001},
+])
+async def test_create_rejects_bad_overrides(client, voice, body):
+    assert (await client.post("/sessions", json=body)).status_code == 422
+    assert voice.started == []
+
+
+async def test_save_persona_passes_through_and_checks_name(client, voice):
+    r = await client.put("/personas/my-agent", json={"prompt": "Hi."})
+    assert r.status_code == 200 and voice.saved == [("my-agent", "Hi.")]
+    assert (await client.put("/personas/..%2Fx", json={"prompt": "Hi."})).status_code in (404, 422)
+    assert (await client.put("/personas/ok", json={"prompt": ""})).status_code == 422
+    voice.fail_save = (403, "Saving personas is off.")
+    r = await client.put("/personas/ok", json={"prompt": "Hi."})
+    assert r.status_code == 403 and "off" in r.json()["detail"]

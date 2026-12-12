@@ -225,7 +225,7 @@ export function CompareView({ items }: { items: CompareItem[] }) {
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold" title={stackName(it.session)}>{it.session.llm_model ?? it.session.llm_provider}</p>
               <p className="truncate text-xs text-muted">{it.session.stt_provider} · {it.session.tts_provider}{it.session.tts_voice ? ` ${it.session.tts_voice}` : ""}</p>
-              <p className="truncate text-xs text-muted">{it.session.persona_name}{it.session.prompt_hash ? ` · ${it.session.prompt_hash}` : ""}</p>
+              <p className="truncate text-xs text-muted">{it.session.persona_name}{it.session.prompt_hash ? ` · ${it.session.prompt_hash}` : ""}{it.session.system_prompt ? " · edited" : ""}{it.session.llm_temperature != null ? ` · temperature ${it.session.llm_temperature.toFixed(1)}` : ""}</p>
             </div>
           </li>
         ))}

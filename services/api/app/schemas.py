@@ -13,6 +13,10 @@ class SttConfig(BaseModel):
 class LlmConfig(BaseModel):
     provider: str = "openrouter"
     model: str = "meta-llama/llama-3.3-70b-instruct"
+    temperature: float | None = Field(None, ge=0, le=2)  # None = provider default
+
+
+PROMPT_MAX = 8000  # characters; keeps a pasted prompt from bloating the session row
 
 
 class TtsConfig(BaseModel):
@@ -22,9 +26,21 @@ class TtsConfig(BaseModel):
 
 class SessionCreate(BaseModel):
     persona: str = Field("default", pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    system_prompt: str | None = Field(None, min_length=1, max_length=PROMPT_MAX)  # edited prompt for this call; None = persona as saved
     stt: SttConfig = SttConfig()
     llm: LlmConfig = LlmConfig()
     tts: TtsConfig = TtsConfig()
+
+    @field_validator("system_prompt")
+    @classmethod
+    def _strip(cls, v: str | None) -> str | None:
+        if v is not None and not v.strip():
+            raise ValueError("The prompt is empty")
+        return v.strip() if v else v
+
+
+class PersonaSave(BaseModel):
+    prompt: str = Field(min_length=1, max_length=PROMPT_MAX)
 
 
 class SessionCreated(BaseModel):
@@ -44,10 +60,12 @@ class SessionOut(BaseModel):
     persona_name: str
     prompt_version: int | None
     prompt_hash: str | None
+    system_prompt: str | None = None
     stt_provider: str
     stt_model: str | None
     llm_provider: str
     llm_model: str | None
+    llm_temperature: float | None = None
     tts_provider: str
     tts_voice: str | None
     audio_key: str | None

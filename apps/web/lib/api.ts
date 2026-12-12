@@ -53,10 +53,12 @@ export interface SessionOut {
   persona_name: string;
   prompt_version: number | null;
   prompt_hash: string | null;
+  system_prompt?: string | null; // set only when the prompt was edited for this call
   stt_provider: string;
   stt_model: string | null;
   llm_provider: string;
   llm_model: string | null;
+  llm_temperature?: number | null; // null = provider default
   tts_provider: string;
   tts_voice: string | null;
   error: string | null;
@@ -123,12 +125,13 @@ export interface ProviderOption {
   note?: string;
 }
 export interface Providers { stt: ProviderOption[]; llm: ProviderOption[]; tts: ProviderOption[] }
-export interface Persona { name: string; preview: string; hash: string }
+export interface Persona { name: string; preview: string; hash: string; prompt?: string }
 
 export interface SessionConfig {
   persona: string;
+  system_prompt?: string; // send only when edited; otherwise the saved persona is used
   stt: { provider: string; model?: string | null };
-  llm: { provider: string; model: string };
+  llm: { provider: string; model: string; temperature?: number };
   tts: { provider: string; voice?: string | null };
 }
 
@@ -139,6 +142,8 @@ export const getProviders = () => call<Providers>("/providers");
 export interface VoiceList { source: "live" | "catalog"; voices: VoiceOption[]; error?: string }
 export const getVoices = (provider: string) => call<VoiceList>(`/providers/tts/${provider}/voices`);
 export const getPersonas = () => call<Persona[]>("/personas");
+export const savePersona = (name: string, prompt: string) =>
+  call<Persona>(`/personas/${encodeURIComponent(name)}`, { method: "PUT", body: JSON.stringify({ prompt }) });
 
 export const endSession = (id: string) => call<SessionOut>(`/sessions/${id}/end`, { method: "POST" });
 export const getSession = (id: string) => call<SessionDetail>(`/sessions/${id}`);

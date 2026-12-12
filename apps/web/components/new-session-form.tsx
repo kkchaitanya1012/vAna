@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { isEdited, PersonaEditor } from "@/components/persona-editor";
 import { SelectField } from "@/components/select-field";
 import { VoicePicker } from "@/components/voice-picker";
 import { createSession, type Persona, type ProviderOption, type Providers } from "@/lib/api";
@@ -27,9 +28,12 @@ function priceText(m?: { in_per_m?: number | null; out_per_m?: number | null; pr
   return parts.join(". ");
 }
 
-export function NewSessionForm({ providers, personas }: { providers: Providers; personas: Persona[] }) {
+export function NewSessionForm({ providers, personas: initialPersonas }: { providers: Providers; personas: Persona[] }) {
   const router = useRouter();
+  const [personas, setPersonas] = useState(initialPersonas);
   const [persona, setPersona] = useState(personas.find((p) => p.name === "default")?.name ?? personas[0]?.name ?? "default");
+  const [draft, setDraft] = useState(personas.find((p) => p.name === persona)?.prompt ?? "");
+  const [temp, setTemp] = useState<number | null>(null); // null = provider default
 
   const stt0 = firstAvailable(providers.stt);
   const llm0 = firstAvailable(providers.llm);
@@ -48,10 +52,14 @@ export function NewSessionForm({ providers, personas }: { providers: Providers; 
   const stt = providers.stt.find((p) => p.id === sttP)!;
   const llm = providers.llm.find((p) => p.id === llmP)!;
   const tts = providers.tts.find((p) => p.id === ttsP)!;
-  const personaInfo = personas.find((p) => p.name === persona);
+  const edited = isEdited(draft, personas.find((p) => p.name === persona)?.prompt);
   const unavailable = [stt, llm, tts].filter((p) => !p.available);
   const llmModel = llmM === CUSTOM ? llmCustom.trim() : llmM;
-  const stack = `${stt.label} · ${llm.models?.find((m) => m.id === llmModel)?.label ?? llmModel} · ${tts.label}`;
+  const stack = [
+    `${stt.label} · ${llm.models?.find((m) => m.id === llmModel)?.label ?? llmModel} · ${tts.label}`,
+    temp !== null && `temperature ${temp.toFixed(1)}`,
+    edited && "edited prompt",
+  ].filter(Boolean).join(" · ");
 
   function pick(list: ProviderOption[], id: string, set: (m: string) => void, field: "default_model" | "default_voice") {
     set(list.find((p) => p.id === id)?.[field] ?? "");
@@ -62,13 +70,15 @@ export function NewSessionForm({ providers, personas }: { providers: Providers; 
     if (unavailable.length) return;
     if (!llmModel) return setError("Enter a model id.");
     if (ttsV === "__custom__") return setError("Enter a voice id.");
+    if (edited && !draft.trim()) return setError("The prompt is empty. Write one or reset it to the saved persona.");
     setBusy(true);
     setError(null);
     try {
       const { session_id } = await createSession({
         persona,
+        ...(edited ? { system_prompt: draft } : {}),
         stt: { provider: sttP, model: sttM || null },
-        llm: { provider: llmP, model: llmModel },
+        llm: { provider: llmP, model: llmModel, ...(temp !== null ? { temperature: temp } : {}) },
         tts: { provider: ttsP, voice: ttsV || null },
       });
       router.push(`/live/${session_id}`);
@@ -82,14 +92,11 @@ export function NewSessionForm({ providers, personas }: { providers: Providers; 
   return (
     <form onSubmit={start} className="space-y-4">
       <div className="panel marks rounded-panel p-5 sm:p-7">
-        <div className="max-w-md">
-          <SelectField
-            id="persona" label="Who is the agent?" value={persona} onChange={setPersona}
-            hint={personaInfo ? <>{personaInfo.preview} <span className="mono">{personaInfo.hash}</span></> : "The system prompt the agent follows."}
-          >
-            {personas.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-          </SelectField>
-        </div>
+        <PersonaEditor
+          personas={personas} setPersonas={setPersonas}
+          persona={persona} setPersona={setPersona}
+          draft={draft} setDraft={setDraft}
+        />
 
         <ol className="mt-8 grid gap-4 lg:grid-cols-3 lg:gap-0">
           <Stage n="Hearing you" color="var(--stage-hear)" sub="Speech to text" last={false}>
@@ -122,6 +129,7 @@ export function NewSessionForm({ providers, personas }: { providers: Providers; 
             ) : (
               <p className="text-xs text-muted">{priceText(llm.models?.find((m) => m.id === llmM))}</p>
             )}
+            <Temperature value={temp} onChange={setTemp} />
           </Stage>
 
           <Stage n="Voicing" color="var(--stage-voice)" sub="Text to speech" last>
@@ -149,6 +157,31 @@ export function NewSessionForm({ providers, personas }: { providers: Providers; 
         </button>
       </div>
     </form>
+  );
+}
+
+/** Sampling temperature. Unset sends nothing, so the provider's own default applies. */
+function Temperature({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor="llm-temp" className="label">Temperature</label>
+        <span className="flex items-baseline gap-3 text-xs">
+          {value === null ? <span className="text-muted">Provider default</span> : <span className="mono text-[13px]">{value.toFixed(1)}</span>}
+          {value !== null && (
+            <button type="button" onClick={() => onChange(null)} className="text-muted underline underline-offset-4 hover:text-ink">Use default</button>
+          )}
+        </span>
+      </div>
+      <input
+        id="llm-temp" type="range" min={0} max={2} step={0.1} value={value ?? 1}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-valuetext={value === null ? "Provider default" : value.toFixed(1)}
+        className="range mt-3 w-full" data-unset={value === null || undefined}
+      />
+      <div className="mono mt-1 flex justify-between text-[11px] text-muted" aria-hidden><span>0</span><span>1</span><span>2</span></div>
+      <p className="mt-1.5 text-xs text-muted">Lower is steadier and more predictable. Higher is more varied.</p>
+    </div>
   );
 }
 

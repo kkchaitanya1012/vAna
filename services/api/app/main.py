@@ -1,6 +1,6 @@
 import hmac
 import uuid
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Request
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import or_, select
@@ -14,7 +14,7 @@ from app.derive import finalize_session
 from app.models import Event, Session, Turn, utcnow
 from app.store import store_audio, store_events
 from app.ingest import router as ingest_router
-from app.schemas import AudioInfo, CompareItem, EventsIn, SessionCreate, SessionCreated, SessionDetail, SessionOut, TurnOut
+from app.schemas import AudioInfo, CompareItem, EventsIn, PersonaSave, SessionCreate, SessionCreated, SessionDetail, SessionOut, TurnOut
 from app.voice_client import VoiceClient, VoiceError, get_voice
 
 app = FastAPI(title="vAna API", dependencies=[Depends(extensions.guard)])
@@ -59,6 +59,19 @@ async def personas(voice: VoiceClient = Depends(get_voice)):
         raise HTTPException(502, f"Could not load personas: {e}")
 
 
+@app.put("/personas/{name}")
+async def save_persona(
+    body: PersonaSave,
+    name: str = Path(pattern=r"^[A-Za-z0-9_-]{1,64}$"),
+    voice: VoiceClient = Depends(get_voice),
+):
+    """Create or overwrite a persona file. The voice server refuses unless VANA_PERSONA_WRITE=1."""
+    try:
+        return await voice.save_persona(name, body.prompt)
+    except VoiceError as e:
+        raise HTTPException(e.status or 502, str(e))
+
+
 @app.get("/health")
 async def health():
     return {"ok": True}
@@ -82,13 +95,15 @@ async def create_session(
         stt_model=body.stt.model,
         llm_provider=body.llm.provider,
         llm_model=body.llm.model,
+        llm_temperature=body.llm.temperature,
+        system_prompt=body.system_prompt,
         tts_provider=body.tts.provider,
         tts_voice=body.tts.voice,
     )
     db.add(s)
     await db.commit()
     try:
-        info = await voice.start(str(s.id), body.model_dump())
+        info = await voice.start(str(s.id), body.model_dump(exclude_none=True))
     except VoiceError as e:
         s.status, s.error, s.ended_at = "failed", str(e), utcnow()
         await db.commit()

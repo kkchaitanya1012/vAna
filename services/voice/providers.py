@@ -25,6 +25,9 @@ def validate(stage: str, cfg: dict) -> None:
     entry = _entry(stage, cfg.get("provider", ""))
     if not os.getenv(entry["env"]):
         raise ValueError(f"{entry['label']} is not set up: add {entry['env']} to .env")
+    t = cfg.get("temperature")
+    if stage == "llm" and t is not None and (not isinstance(t, (int, float)) or isinstance(t, bool) or not 0 <= t <= 2):
+        raise ValueError("Temperature must be a number from 0 to 2")
 
 
 def _service(entry: dict):
@@ -50,7 +53,8 @@ def build_llm(cfg: dict, system_prompt: str):
         from pipecat.services.groq.llm import GroqLLMService as Svc
     else:
         from pipecat.services.openai.llm import OpenAILLMService as Svc
-    return Svc(api_key=key, settings=Svc.Settings(model=model, system_instruction=system_prompt))
+    extra = {"temperature": float(cfg["temperature"])} if cfg.get("temperature") is not None else {}
+    return Svc(api_key=key, settings=Svc.Settings(model=model, system_instruction=system_prompt, **extra))
 
 
 def build_tts(cfg: dict):

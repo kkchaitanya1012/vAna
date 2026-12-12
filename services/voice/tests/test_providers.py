@@ -70,3 +70,15 @@ def test_catalog_has_a_default_for_every_provider():
         assert p["default_voice"] in [v["id"] for v in p["voices"]]
         assert len({v["id"] for v in p["voices"]}) == len(p["voices"]), "duplicate voice id"
         assert p["service"].startswith("pipecat.services.")
+
+
+def test_llm_temperature_is_passed_and_checked(monkeypatch):
+    keys(monkeypatch, "OPENROUTER_API_KEY")
+    llm = providers.build_llm({"provider": "openrouter", "model": "m", "temperature": 0.3}, "p")
+    assert llm._settings.temperature == 0.3
+    default = providers.build_llm({"provider": "openrouter", "model": "m"}, "p")
+    assert not isinstance(default._settings.temperature, float)  # provider default: not sent
+    providers.validate("llm", {"provider": "openrouter", "temperature": 2})
+    for bad in (2.1, -1, "hot", True):
+        with pytest.raises(ValueError, match="Temperature"):
+            providers.validate("llm", {"provider": "openrouter", "temperature": bad})

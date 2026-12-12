@@ -32,5 +32,6 @@ The local defaults are open on purpose. Before you expose an instance to the int
 - Set `VANA_INTERNAL_TOKEN` so only the API and the voice server can call each other's control routes.
 - The API has no user accounts: anyone who can reach it can read every session and recording and start calls. Put your own sign-in and rate limits in front of it, and set spend limits in each provider's dashboard.
 - Keep the cost guards on (`VANA_MAX_CALL_S`, `VANA_IDLE_S`, `VANA_MAX_CONCURRENT`).
+- Leave `VANA_PERSONA_WRITE` unset. When it is `1`, anyone who can reach the API can create or overwrite persona files.
 - Remember that calls are recorded to disk. Tell people, and decide how long you keep recordings.
 - Never commit `.env` or share provider keys.

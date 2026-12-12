@@ -25,10 +25,12 @@ class Session(Base):
     persona_name: Mapped[str] = mapped_column(String, nullable=False)
     prompt_version: Mapped[int | None] = mapped_column(Integer)
     prompt_hash: Mapped[str | None] = mapped_column(String)  # fingerprint of the prompt text, for file personas
+    system_prompt: Mapped[str | None] = mapped_column(Text)  # set only when the prompt was edited for this call
     stt_provider: Mapped[str] = mapped_column(String, nullable=False)
     stt_model: Mapped[str | None] = mapped_column(String)
     llm_provider: Mapped[str] = mapped_column(String, nullable=False)
     llm_model: Mapped[str | None] = mapped_column(String)
+    llm_temperature: Mapped[float | None] = mapped_column(Float)  # None = provider default
     tts_provider: Mapped[str] = mapped_column(String, nullable=False)
     tts_voice: Mapped[str | None] = mapped_column(String)
     audio_key: Mapped[str | None] = mapped_column(String)

@@ -105,7 +105,8 @@ async def run_session(transport: BaseTransport, cfg: SessionConfig, events=None,
     if events:
         events.start()
         events.emit("session_started", {"persona": cfg.persona, "prompt_version": cfg.prompt_version,
-                                        "llm_model": cfg.llm.get("model")})
+                                        "llm_model": cfg.llm.get("model"),
+                                        "llm_temperature": cfg.llm.get("temperature")})
     async def hang_up_at_limit():
         await asyncio.sleep(max_s)
         logger.info(f"[{cfg.session_id}] call length limit ({max_s:.0f}s) reached")
