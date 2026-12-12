@@ -142,6 +142,7 @@ Total: about 9 to 10 weeks. M1 to M4 is the minimum useful product (about 4.5 we
 - Speech-to-speech mode (OpenAI Realtime, Gemini Live) as a comparison target.
 - Scripted test calls for repeatable benchmarks.
 - Alerts when p95 goes over a threshold.
+- **Barge-in stop time** (requested on r/SideProject, 2026-12-12): for each interrupted turn, how long the agent kept talking after the user cut in. Data is already recorded: the `interruption` event (with `during`: llm, tts or playout) and the turn's `bot_stop_ms`. Steps: define the formula in `DESIGN.md` 2.6 first (interruption time to `bot_stop_ms`; note that browser-buffered audio is not included), derive it in `metrics.py`, add it to the session summary, show it on interrupted turns and in Compare. Out of scope: judging whether the reply after the interruption made sense.
 
 ## Risks to watch
 - **Voice quality and echo** can hide real latency problems. Use headphones when testing.
