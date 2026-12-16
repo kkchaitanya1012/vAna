@@ -23,8 +23,8 @@ jobs:
       run:
         working-directory: sdk/pipecat
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Tag matches the package version
@@ -42,7 +42,7 @@ jobs:
           python -m venv /tmp/check
           /tmp/check/bin/pip install dist/*.whl
           cd /tmp && /tmp/check/bin/python -c "import vana_pipecat as v; print('vana-pipecat', v.__version__); v.VanaObserver"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: sdk/pipecat/dist/
@@ -55,7 +55,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
@@ -69,6 +69,6 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
       - uses: pypa/gh-action-pypi-publish@release/v1
